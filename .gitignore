@@ -4,10 +4,15 @@
 *.log
 *.pyc
 *.swp
+*.swo
+*.tmp
+*.bak
 .buildlog/
 .history
-
-
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.local
 
 # Flutter repo-specific
 /bin/cache/
@@ -39,7 +44,9 @@ analysis_benchmark.json
 **/generated_plugin_registrant.dart
 .packages
 .pub-preload-cache/
+.pub-preload/
 .pub/
+.pub-cache/
 build/
 flutter_*.png
 linked_*.ds
@@ -49,6 +56,7 @@ unlinked_spec.ds
 # Android related
 **/android/**/gradle-wrapper.jar
 .gradle/
+**/android/.gradle/
 **/android/captures/
 **/android/gradlew
 **/android/gradlew.bat
@@ -56,6 +64,27 @@ unlinked_spec.ds
 **/android/**/GeneratedPluginRegistrant.java
 **/android/key.properties
 *.jks
+*.keystore
+**/android/app/build/
+**/android/app/release/
+
+# IDE settings
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+
+# Secrets and environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+service-account*.json
+firebase-adminsdk*.json
 
 # iOS/XCode related
 **/ios/**/*.mode1v3
