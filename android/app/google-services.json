@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "849843130180",
+    "project_id": "pockets-buddy",
+    "storage_bucket": "pockets-buddy.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:849843130180:android:7e182ee4721b8811ad5111",
+        "android_client_info": {
+          "package_name": "com.example.pocket_buddy"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAM_AUuD_epBsyBKMiB_UqxmdV0JhyJ82c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
