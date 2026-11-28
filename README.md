@@ -5,9 +5,23 @@ A new Flutter project.
 ## Project structure
 
 - `lib/main.dart`: Firebase initialization, app configuration, and auth gate.
-- `lib/screens/`: login, registration, and dashboard screens.
-- `lib/services/auth_service.dart`: Firebase authentication and user profiles.
+- `lib/screens/`: authentication, dashboard, and biller screens.
+- `lib/models/biller.dart`: biller data and collection rules.
+- `lib/services/`: Firebase authentication, user profiles, and billers.
 - `lib/firebase_options.dart`: Firebase platform configuration.
+
+## Billers
+
+Billers are stored per user in Firestore at `users/{uid}/settings/billers`.
+The app creates a monthly Default biller (day 1) when a user first opens the
+dashboard. Firestore rules must permit the authenticated owner to read and
+write this document; configure and deploy those rules for your Firebase project.
+Transactions require an internet connection.
+
+Weekly billers use a weekday; other frequencies use a day of the month from 1
+to 30. Reminder settings are saved but notifications are not yet scheduled.
+Expense tracking is not implemented: deletion asks for a replacement but does
+not yet reassign expenses.
 
 ## Getting Started
 
