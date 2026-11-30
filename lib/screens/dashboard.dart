@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../models/biller.dart';
 import '../services/auth_service.dart';
 import '../services/biller_service.dart';
+import '../services/payment_service.dart';
 import 'edit_biller.dart';
 import 'login.dart';
 import 'manage_billers.dart';
+import 'payment_list.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key, this.billerRepository});
@@ -75,6 +77,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
         title: const Text('Smart Bill Reminder'),
         centerTitle: true,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.payments),
+            tooltip: 'Payments',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (context) => PaymentListScreen(
+                  repository: PaymentService(),
+                  billers: _billerRepository,
+                ),
+              ),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.manage_accounts),
             tooltip: 'Manage Billers',

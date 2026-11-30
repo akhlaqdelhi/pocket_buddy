@@ -1,1 +1,28 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"pockets-buddy","appId":"1:849843130180:android:7e182ee4721b8811ad5111","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"pockets-buddy","configurations":{"android":"1:849843130180:android:7e182ee4721b8811ad5111","ios":"1:849843130180:ios:753d743931fa6cb5ad5111","macos":"1:849843130180:ios:753d743931fa6cb5ad5111","web":"1:849843130180:web:7f8f6e76d5ca5eaaad5111","windows":"1:849843130180:web:f43d9949a7f0dd51ad5111"}}}}}}
+{
+    "firestore": {
+        "indexes": "firestore.indexes.json"
+    },
+    "flutter": {
+        "platforms": {
+            "android": {
+                "default": {
+                    "projectId": "pockets-buddy",
+                    "appId": "1:849843130180:android:7e182ee4721b8811ad5111",
+                    "fileOutput": "android/app/google-services.json"
+                }
+            },
+            "dart": {
+                "lib/firebase_options.dart": {
+                    "projectId": "pockets-buddy",
+                    "configurations": {
+                        "android": "1:849843130180:android:7e182ee4721b8811ad5111",
+                        "ios": "1:849843130180:ios:753d743931fa6cb5ad5111",
+                        "macos": "1:849843130180:ios:753d743931fa6cb5ad5111",
+                        "web": "1:849843130180:web:7f8f6e76d5ca5eaaad5111",
+                        "windows": "1:849843130180:web:f43d9949a7f0dd51ad5111"
+                    }
+                }
+            }
+        }
+    }
+}
