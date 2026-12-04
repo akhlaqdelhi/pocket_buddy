@@ -1,6 +1,8 @@
 # Miscellaneous
 *.class
 *.lock
+!reminder-job/package-lock.json
+reminder-job/node_modules/
 *.log
 *.pyc
 *.swp

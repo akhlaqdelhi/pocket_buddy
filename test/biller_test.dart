@@ -4,6 +4,18 @@ import 'package:pocket_buddy/models/biller.dart';
 import 'package:pocket_buddy/screens/dashboard.dart';
 import 'package:pocket_buddy/screens/manage_billers.dart';
 import 'package:pocket_buddy/services/biller_service.dart';
+import 'package:pocket_buddy/services/reminder_service.dart';
+
+class EmptyReminderRepository implements ReminderRepository {
+  @override
+  Stream<List<ReminderNotification>> notifications() => Stream.value([]);
+  @override
+  Stream<List<BillOccurrence>> bills() => Stream.value([]);
+  @override
+  Future<void> markRead(String id) async {}
+  @override
+  Future<void> setPaid(String id, {required bool paid}) async {}
+}
 
 class FakeBillerRepository implements BillerRepository {
   BillerCollection collection = BillerCollection([
@@ -100,7 +112,12 @@ void main() {
   ) async {
     final repository = FakeBillerRepository();
     await tester.pumpWidget(
-      MaterialApp(home: DashboardScreen(billerRepository: repository)),
+      MaterialApp(
+        home: DashboardScreen(
+          billerRepository: repository,
+          reminderRepository: EmptyReminderRepository(),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.text('1 billers'), findsOneWidget);
@@ -123,14 +140,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(SwitchListTile));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).last, '2');
+    expect(find.text('Reminders: 1 day before'), findsOneWidget);
     await tester.ensureVisible(find.text('Save'));
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
     expect(find.text('Internet'), findsOneWidget);
     expect(find.text('Weekly - Wednesday'), findsOneWidget);
-    expect(repository.collection.billers.last.reminderDays, 2);
+    expect(repository.collection.billers.last.reminderRequired, isTrue);
+    expect(repository.collection.billers.last.reminderDays, isNull);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -148,6 +166,7 @@ void main() {
         frequency: BillerFrequency.yearly,
         billDate: 30,
         reminderRequired: false,
+        startDate: '2026-01-30',
       ),
       isNew: true,
     );
@@ -191,9 +210,7 @@ void main() {
     expect(repository.collection.billers, hasLength(1));
   });
 
-  testWidgets('new billers require a name and a positive reminder interval', (
-    tester,
-  ) async {
+  testWidgets('new billers require a name', (tester) async {
     final repository = FakeBillerRepository();
     await tester.pumpWidget(
       MaterialApp(home: ManageBillersScreen(repository: repository)),
@@ -208,7 +225,34 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Please enter a biller name.'), findsOneWidget);
-    expect(find.text('Enter a positive number of days.'), findsOneWidget);
+    expect(find.text('Reminders: 7 and 1 days before'), findsOneWidget);
     expect(repository.collection.billers, hasLength(1));
+  });
+
+  testWidgets('legacy yearly billers require a first due date', (tester) async {
+    final repository = FakeBillerRepository();
+    await repository.save(
+      const Biller(
+        id: 'legacy',
+        name: 'Legacy',
+        frequency: BillerFrequency.yearly,
+        billDate: 1,
+        reminderRequired: true,
+        reminderDays: 1,
+      ),
+      isNew: true,
+    );
+    await tester.pumpWidget(
+      MaterialApp(home: ManageBillersScreen(repository: repository)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Choose a first due date'), findsOneWidget);
+    await tester.tap(find.text('Legacy'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Save'));
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    expect(find.text('Choose the first due date.'), findsOneWidget);
+    expect(repository.collection.billers.last.startDate, isNull);
   });
 }

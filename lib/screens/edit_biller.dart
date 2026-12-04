@@ -16,10 +16,10 @@ class EditBillerScreen extends StatefulWidget {
 class _EditBillerScreenState extends State<EditBillerScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _name;
-  late final TextEditingController _reminderDays;
   late BillerFrequency _frequency;
   late int _billDate;
   late bool _reminderRequired;
+  String? _startDate;
   bool _busy = false;
 
   @override
@@ -27,18 +27,15 @@ class _EditBillerScreenState extends State<EditBillerScreen> {
     super.initState();
     final biller = widget.biller;
     _name = TextEditingController(text: biller?.name ?? '');
-    _reminderDays = TextEditingController(
-      text: biller?.reminderDays?.toString() ?? '',
-    );
     _frequency = biller?.frequency ?? BillerFrequency.monthly;
     _billDate = biller?.billDate ?? 1;
     _reminderRequired = biller?.reminderRequired ?? false;
+    _startDate = biller?.startDate;
   }
 
   @override
   void dispose() {
     _name.dispose();
-    _reminderDays.dispose();
     super.dispose();
   }
 
@@ -52,6 +49,14 @@ class _EditBillerScreenState extends State<EditBillerScreen> {
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
+    if ((_frequency == BillerFrequency.quarterly ||
+            _frequency == BillerFrequency.yearly) &&
+        _startDate == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Choose the first due date.')),
+      );
+      return;
+    }
     setState(() => _busy = true);
     try {
       final biller = Biller(
@@ -60,8 +65,10 @@ class _EditBillerScreenState extends State<EditBillerScreen> {
         frequency: _frequency,
         billDate: _billDate,
         reminderRequired: _reminderRequired,
-        reminderDays: _reminderRequired
-            ? int.parse(_reminderDays.text.trim())
+        startDate:
+            _frequency == BillerFrequency.quarterly ||
+                _frequency == BillerFrequency.yearly
+            ? _startDate
             : null,
       );
       await widget.repository.save(biller, isNew: widget.biller == null);
@@ -153,6 +160,9 @@ class _EditBillerScreenState extends State<EditBillerScreen> {
   @override
   Widget build(BuildContext context) {
     final weekly = _frequency == BillerFrequency.weekly;
+    final anchored =
+        _frequency == BillerFrequency.quarterly ||
+        _frequency == BillerFrequency.yearly;
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.biller == null ? 'Add Biller' : 'Edit Biller'),
@@ -191,30 +201,72 @@ class _EditBillerScreenState extends State<EditBillerScreen> {
                               (value == BillerFrequency.weekly)) {
                             _billDate = 1;
                           }
+                          if ((value == BillerFrequency.quarterly ||
+                                  value == BillerFrequency.yearly) &&
+                              _startDate != null) {
+                            _billDate = DateTime.parse(_startDate!).day;
+                          }
                           _frequency = value;
                         });
                       },
               ),
               const SizedBox(height: 16),
-              DropdownButtonFormField<int>(
-                key: ValueKey(weekly),
-                initialValue: _billDate,
-                decoration: InputDecoration(
-                  labelText: weekly ? 'Bill weekday' : 'Bill date',
+              if (!anchored)
+                DropdownButtonFormField<int>(
+                  key: ValueKey(weekly),
+                  initialValue: _billDate,
+                  decoration: InputDecoration(
+                    labelText: weekly ? 'Bill weekday' : 'Bill date',
+                  ),
+                  items: [
+                    for (var day = 1; day <= (weekly ? 7 : 30); day++)
+                      DropdownMenuItem(
+                        value: day,
+                        child: Text(weekly ? Biller.weekdays[day - 1] : '$day'),
+                      ),
+                  ],
+                  onChanged: _busy
+                      ? null
+                      : (value) {
+                          if (value != null) setState(() => _billDate = value);
+                        },
                 ),
-                items: [
-                  for (var day = 1; day <= (weekly ? 7 : 30); day++)
-                    DropdownMenuItem(
-                      value: day,
-                      child: Text(weekly ? Biller.weekdays[day - 1] : '$day'),
-                    ),
-                ],
-                onChanged: _busy
-                    ? null
-                    : (value) {
-                        if (value != null) setState(() => _billDate = value);
-                      },
-              ),
+              if (anchored)
+                ListTile(
+                  title: const Text('First due date'),
+                  subtitle: Text(_startDate ?? 'Choose a first due date'),
+                  trailing: const Icon(Icons.calendar_month),
+                  onTap: _busy
+                      ? null
+                      : () async {
+                          final selected = await showDatePicker(
+                            context: context,
+                            initialDate: _startDate == null
+                                ? DateTime.now()
+                                : DateTime.parse(_startDate!),
+                            firstDate: DateTime(1900),
+                            lastDate: DateTime(9999, 12, 31),
+                          );
+                          if (selected == null ||
+                              !context.mounted ||
+                              !mounted) {
+                            return;
+                          }
+                          if (selected.day > 30) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Choose a day from 1 to 30.'),
+                              ),
+                            );
+                            return;
+                          }
+                          setState(() {
+                            _billDate = selected.day;
+                            _startDate =
+                                '${selected.year.toString().padLeft(4, '0')}-${selected.month.toString().padLeft(2, '0')}-${selected.day.toString().padLeft(2, '0')}';
+                          });
+                        },
+                ),
               SwitchListTile(
                 title: const Text('Reminder required'),
                 value: _reminderRequired,
@@ -223,18 +275,11 @@ class _EditBillerScreenState extends State<EditBillerScreen> {
                     : (value) => setState(() => _reminderRequired = value),
               ),
               if (_reminderRequired)
-                TextFormField(
-                  controller: _reminderDays,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Days before'),
-                  validator: (value) {
-                    final days = int.tryParse(value?.trim() ?? '');
-                    if (days == null || days < 1) {
-                      return 'Enter a positive number of days.';
-                    }
-                    return null;
-                  },
-                ),
+                Text(switch (_frequency) {
+                  BillerFrequency.weekly => 'Reminders: 1 day before',
+                  BillerFrequency.monthly => 'Reminders: 7 and 1 days before',
+                  _ => 'Reminders: 21, 7 and 1 days before',
+                }),
               const SizedBox(height: 24),
               FilledButton(
                 onPressed: _busy ? null : _save,

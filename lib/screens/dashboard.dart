@@ -4,15 +4,22 @@ import '../models/biller.dart';
 import '../services/auth_service.dart';
 import '../services/biller_service.dart';
 import '../services/payment_service.dart';
+import '../services/reminder_service.dart';
 import 'edit_biller.dart';
 import 'login.dart';
 import 'manage_billers.dart';
 import 'payment_list.dart';
+import 'reminders.dart';
 
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key, this.billerRepository});
+  const DashboardScreen({
+    super.key,
+    this.billerRepository,
+    this.reminderRepository,
+  });
 
   final BillerRepository? billerRepository;
+  final ReminderRepository? reminderRepository;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -22,12 +29,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _isLoggingOut = false;
   late final BillerRepository _billerRepository;
   late Future<List<Biller>> _billers;
+  late final ReminderRepository _reminders;
+  late final Stream<List<ReminderNotification>> _notifications;
 
   @override
   void initState() {
     super.initState();
     _billerRepository = widget.billerRepository ?? BillerService();
     _billers = _billerRepository.load();
+    _reminders = widget.reminderRepository ?? ReminderService();
+    _notifications = _reminders.notifications();
   }
 
   Future<void> _logout() async {
@@ -77,6 +88,40 @@ class _DashboardScreenState extends State<DashboardScreen> {
         title: const Text('Smart Bill Reminder'),
         centerTitle: true,
         actions: [
+          StreamBuilder<List<ReminderNotification>>(
+            stream: _notifications,
+            builder: (context, snapshot) {
+              final unread = snapshot.data?.where((item) => !item.read).length;
+              return IconButton(
+                tooltip: snapshot.hasError
+                    ? 'Notifications unavailable'
+                    : 'Notifications',
+                icon: Badge(
+                  isLabelVisible: unread != null && unread > 0,
+                  label: Text('$unread'),
+                  child: Icon(
+                    snapshot.hasError
+                        ? Icons.notifications_off
+                        : Icons.notifications_outlined,
+                  ),
+                ),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => NotificationsScreen(repository: _reminders),
+                  ),
+                ),
+              );
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.receipt_long),
+            tooltip: 'Bills',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => BillsScreen(repository: _reminders),
+              ),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.payments),
             tooltip: 'Payments',

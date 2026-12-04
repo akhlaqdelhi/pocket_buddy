@@ -16,6 +16,7 @@ class Biller {
     required this.billDate,
     required this.reminderRequired,
     this.reminderDays,
+    this.startDate,
   });
 
   final String id;
@@ -25,6 +26,8 @@ class Biller {
   final int billDate;
   final bool reminderRequired;
   final int? reminderDays;
+  // First occurrence for quarterly and yearly billers, in YYYY-MM-DD format.
+  final String? startDate;
 
   static const weekdays = [
     'Monday',
@@ -47,6 +50,7 @@ class Biller {
     'billDate': billDate,
     'reminderRequired': reminderRequired,
     'reminderDays': reminderDays,
+    'startDate': startDate,
   };
 
   factory Biller.fromMap(Map<String, dynamic> data) {
@@ -56,6 +60,7 @@ class Biller {
     final billDate = data['billDate'];
     final reminderRequired = data['reminderRequired'];
     final reminderDays = data['reminderDays'];
+    final startDate = data['startDate'];
     final frequency = BillerFrequency.values
         .where((value) => value.name == frequencyName)
         .firstOrNull;
@@ -68,8 +73,10 @@ class Biller {
         billDate < 1 ||
         billDate > (frequency == BillerFrequency.weekly ? 7 : 30) ||
         reminderRequired is! bool ||
-        (reminderRequired && (reminderDays is! int || reminderDays < 1)) ||
-        (!reminderRequired && reminderDays != null)) {
+        (reminderDays != null && (reminderDays is! int || reminderDays < 1)) ||
+        (!reminderRequired && reminderDays != null) ||
+        (startDate != null &&
+            (startDate is! String || !_validDate(startDate)))) {
       throw const FormatException('Invalid biller data.');
     }
     return Biller(
@@ -79,7 +86,16 @@ class Biller {
       billDate: billDate,
       reminderRequired: reminderRequired,
       reminderDays: reminderDays as int?,
+      startDate: startDate as String?,
     );
+  }
+
+  static bool _validDate(String value) {
+    if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value)) return false;
+    final date = DateTime.tryParse(value);
+    return date != null &&
+        '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}' ==
+            value;
   }
 }
 

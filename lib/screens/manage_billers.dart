@@ -70,7 +70,8 @@ class _ManageBillersScreenState extends State<ManageBillersScreen> {
               return ListTile(
                 title: Text(biller.name),
                 subtitle: Text(
-                  '${biller.frequency.label} - ${biller.billDateLabel}',
+                  '${biller.frequency.label} - ${biller.billDateLabel}'
+                  '${(biller.frequency == BillerFrequency.quarterly || biller.frequency == BillerFrequency.yearly) && biller.startDate == null ? '\nChoose a first due date to enable bill occurrences.' : ''}',
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => _edit(biller),
